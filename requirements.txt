@@ -1,0 +1,22 @@
+# Core trading and data analysis
+alpaca-trade-api==3.0.2
+pandas==2.1.4
+numpy==1.26.2
+ta==0.11.0
+yfinance==0.2.33
+
+# Configuration
+pyyaml==6.0.1
+python-dotenv==1.0.0
+
+# Logging and utilities
+coloredlogs==15.0.1
+python-dateutil==2.8.2
+
+# Backtesting
+matplotlib==3.8.2
+scipy==1.11.4
+
+# API and async
+aiohttp==3.9.1
+requests==2.31.0

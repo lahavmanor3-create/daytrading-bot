@@ -1,0 +1,75 @@
+# ⚠️ COPY THIS FILE TO config.yaml AND FILL IN YOUR DETAILS
+# ⚠️ NEVER COMMIT config.yaml - IT CONTAINS SENSITIVE INFORMATION
+
+# Alpaca API Configuration
+# Get free paper trading keys at: https://alpaca.markets/
+alpaca:
+  api_key: "YOUR_API_KEY_HERE"
+  api_secret: "YOUR_SECRET_KEY_HERE"
+  base_url: "https://paper-api.alpaca.markets"  # Paper trading (simulated)
+  # base_url: "https://api.alpaca.markets"      # Live trading (DANGEROUS!)
+
+# Trading Configuration
+trading:
+  mode: "paper"  # paper or live (USE PAPER ONLY!)
+
+  # Symbols to trade (start with liquid, high-volume stocks)
+  symbols:
+    - "SPY"   # S&P 500 ETF
+    - "QQQ"   # Nasdaq ETF
+    - "AAPL"  # Apple
+    - "MSFT"  # Microsoft
+    - "TSLA"  # Tesla
+
+  # Trading hours (Eastern Time)
+  market_open: "09:30"
+  market_close: "16:00"
+
+  # Position sizing
+  max_position_size: 1000  # Maximum $ per position
+  max_portfolio_risk: 0.02  # Max 2% of portfolio at risk
+
+# Risk Management
+risk:
+  stop_loss_pct: 0.02      # 2% stop loss
+  take_profit_pct: 0.04    # 4% take profit (2:1 reward:risk)
+  max_daily_loss: 500      # Stop trading if lose $500 in a day
+  max_positions: 5         # Maximum concurrent positions
+
+# Strategy Configuration
+strategy:
+  name: "momentum_rsi"  # momentum_rsi, mean_reversion, breakout
+
+  # Technical indicator parameters
+  indicators:
+    rsi_period: 14
+    rsi_oversold: 30
+    rsi_overbought: 70
+
+    macd_fast: 12
+    macd_slow: 26
+    macd_signal: 9
+
+    sma_short: 20
+    sma_long: 50
+
+    bollinger_period: 20
+    bollinger_std: 2
+
+  # Entry/exit conditions
+  min_volume: 1000000      # Minimum daily volume
+  min_price: 5.0           # Minimum stock price
+  max_price: 500.0         # Maximum stock price
+
+# Backtesting
+backtesting:
+  start_date: "2023-01-01"
+  end_date: "2024-12-31"
+  initial_capital: 10000
+  commission: 0.0  # Alpaca has no commission
+
+# Logging
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  log_file: "logs/trading.log"
+  console_output: true
