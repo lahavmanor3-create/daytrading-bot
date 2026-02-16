@@ -1,6 +1,10 @@
 # ⚠️ COPY THIS FILE TO config.yaml AND FILL IN YOUR DETAILS
 # ⚠️ NEVER COMMIT config.yaml - IT CONTAINS SENSITIVE INFORMATION
 
+# Broker Selection: alpaca or interactive_brokers
+broker:
+  name: "alpaca"
+
 # Alpaca API Configuration
 # Get free paper trading keys at: https://alpaca.markets/
 alpaca:
@@ -8,6 +12,12 @@ alpaca:
   api_secret: "YOUR_SECRET_KEY_HERE"
   base_url: "https://paper-api.alpaca.markets"  # Paper trading (simulated)
   # base_url: "https://api.alpaca.markets"      # Live trading (DANGEROUS!)
+
+# Interactive Brokers Configuration (requires TWS or IB Gateway running)
+interactive_brokers:
+  host: "127.0.0.1"
+  port: 7497           # 7497=paper TWS, 7496=live TWS, 4002=paper Gateway
+  client_id: 1
 
 # Trading Configuration
 trading:
@@ -37,8 +47,9 @@ risk:
   max_positions: 5         # Maximum concurrent positions
 
 # Strategy Configuration
+# Available: momentum_rsi, mean_reversion, breakout, scalping
 strategy:
-  name: "momentum_rsi"  # momentum_rsi, mean_reversion, breakout
+  name: "momentum_rsi"
 
   # Technical indicator parameters
   indicators:
@@ -56,6 +67,13 @@ strategy:
     bollinger_period: 20
     bollinger_std: 2
 
+    # Scalping-specific parameters
+    ema_fast: 9
+    ema_slow: 21
+    stoch_period: 14
+    stoch_oversold: 20
+    stoch_overbought: 80
+
   # Entry/exit conditions
   min_volume: 1000000      # Minimum daily volume
   min_price: 5.0           # Minimum stock price
@@ -67,6 +85,10 @@ backtesting:
   end_date: "2024-12-31"
   initial_capital: 10000
   commission: 0.0  # Alpaca has no commission
+
+# Performance Analytics
+analytics:
+  log_dir: "trade_logs"
 
 # Logging
 logging:

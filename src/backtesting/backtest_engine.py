@@ -59,6 +59,10 @@ class BacktestEngine:
         """
         self.reset()
 
+        if data.empty or len(data) < 51:
+            logger.warning(f"Insufficient data for backtesting {symbol} ({len(data)} bars)")
+            return self._calculate_metrics()
+
         logger.info(f"Running backtest for {symbol} from {data.index[0]} to {data.index[-1]}")
         logger.info(f"Initial capital: ${self.initial_capital:,.2f}")
 
@@ -90,15 +94,15 @@ class BacktestEngine:
         return results
 
     def _check_entry(self, symbol: str, data: pd.DataFrame, price: float, index: int):
-        """Check for entry signals."""
+        """Check for entry signals (supports both long and short positions)."""
         should_enter, signal, confidence = self.strategy.should_enter(data, symbol)
 
-        if should_enter and signal == 'buy':  # Only long positions for now
+        if should_enter and signal in ('buy', 'sell'):
             # Calculate position size
             quantity = self.risk_manager.calculate_position_size(
                 self.capital,
                 price,
-                self.risk_manager.calculate_stop_loss(price, 'buy')
+                self.risk_manager.calculate_stop_loss(price, signal)
             )
 
             if quantity == 0:
@@ -106,25 +110,28 @@ class BacktestEngine:
 
             position_value = price * quantity
 
-            # Check if we have enough capital
+            # Check if we have enough capital (margin for shorts)
             if position_value > self.capital:
                 quantity = int(self.capital / price)
                 position_value = price * quantity
 
             if quantity > 0:
-                # Execute buy
                 cost = position_value + (position_value * self.commission)
 
                 if cost <= self.capital:
-                    self.capital -= cost
+                    if signal == 'buy':
+                        self.capital -= cost
+                    else:
+                        # Short: receive proceeds but hold margin
+                        self.capital -= (position_value * self.commission)
 
                     self.positions[symbol] = {
                         'entry_price': price,
                         'quantity': quantity,
                         'entry_date': data.index[index],
                         'signal': signal,
-                        'stop_loss': self.risk_manager.calculate_stop_loss(price, 'buy'),
-                        'take_profit': self.risk_manager.calculate_take_profit(price, 'buy')
+                        'stop_loss': self.risk_manager.calculate_stop_loss(price, signal),
+                        'take_profit': self.risk_manager.calculate_take_profit(price, signal)
                     }
 
                     logger.debug(f"[{data.index[index]}] OPEN {signal.upper()}: {quantity} @ ${price:.2f}")
@@ -153,11 +160,18 @@ class BacktestEngine:
         reason = risk_reason if should_close_risk else strategy_reason
 
         if should_close:
-            # Execute sell
-            proceeds = (price * quantity) - (price * quantity * self.commission)
-            self.capital += proceeds
+            commission_cost = price * quantity * self.commission
 
-            pnl = proceeds - (entry_price * quantity)
+            if position['signal'] == 'buy':
+                # Long exit: sell shares
+                proceeds = (price * quantity) - commission_cost
+                self.capital += proceeds
+                pnl = (price - entry_price) * quantity - commission_cost
+            else:
+                # Short exit: buy to cover
+                pnl = (entry_price - price) * quantity - commission_cost
+                self.capital += (entry_price * quantity) + pnl
+
             pnl_pct = (pnl / (entry_price * quantity)) * 100
 
             # Record trade
@@ -180,11 +194,16 @@ class BacktestEngine:
             del self.positions[symbol]
 
     def _calculate_equity(self, current_price: float) -> float:
-        """Calculate current equity (cash + positions)."""
+        """Calculate current equity (cash + position values)."""
         equity = self.capital
 
         for symbol, position in self.positions.items():
-            equity += current_price * position['quantity']
+            if position['signal'] == 'buy':
+                equity += current_price * position['quantity']
+            else:
+                # Short position: profit when price drops
+                equity += (position['entry_price'] * position['quantity']) + \
+                          (position['entry_price'] - current_price) * position['quantity']
 
         return equity
 

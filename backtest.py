@@ -15,6 +15,7 @@ from src.broker.alpaca_broker import AlpacaBroker
 from src.strategies.momentum_rsi import MomentumRSIStrategy
 from src.strategies.mean_reversion import MeanReversionStrategy
 from src.strategies.breakout_strategy import BreakoutStrategy
+from src.strategies.scalping_strategy import ScalpingStrategy
 from src.risk.risk_manager import RiskManager
 from src.backtesting.backtest_engine import BacktestEngine
 import logging
@@ -30,6 +31,8 @@ def get_strategy(config):
         return MeanReversionStrategy(config['strategy'])
     elif strategy_name == 'breakout':
         return BreakoutStrategy(config['strategy'])
+    elif strategy_name == 'scalping':
+        return ScalpingStrategy(config['strategy'])
     else:
         raise ValueError(f"Unknown strategy: {strategy_name}")
 

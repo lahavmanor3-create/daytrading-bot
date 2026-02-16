@@ -13,16 +13,20 @@ import sys
 from src.utils.config_loader import load_config, validate_alpaca_keys
 from src.utils.logger import setup_logger
 from src.broker.alpaca_broker import AlpacaBroker
+from src.broker.ib_broker import IBBroker
 from src.strategies.momentum_rsi import MomentumRSIStrategy
 from src.strategies.mean_reversion import MeanReversionStrategy
 from src.strategies.breakout_strategy import BreakoutStrategy
+from src.strategies.scalping_strategy import ScalpingStrategy
 from src.risk.risk_manager import RiskManager
 from src.execution.trade_executor import TradeExecutor
+from src.analytics.performance_tracker import PerformanceTracker
 import logging
 
 
 logger = None
 executor = None
+tracker = None
 
 
 def signal_handler(sig, frame):
@@ -35,6 +39,10 @@ def signal_handler(sig, frame):
             logger.info("All positions closed.")
         except Exception as e:
             logger.error(f"Error closing positions: {e}")
+
+    if tracker:
+        tracker.print_summary()
+        tracker.save_report()
 
     logger.info("Exiting...")
     sys.exit(0)
@@ -50,13 +58,36 @@ def get_strategy(config):
         return MeanReversionStrategy(config['strategy'])
     elif strategy_name == 'breakout':
         return BreakoutStrategy(config['strategy'])
+    elif strategy_name == 'scalping':
+        return ScalpingStrategy(config['strategy'])
     else:
         raise ValueError(f"Unknown strategy: {strategy_name}")
 
 
+def get_broker(config):
+    """Create broker based on configuration."""
+    broker_name = config.get('broker', {}).get('name', 'alpaca')
+
+    if broker_name == 'alpaca':
+        return AlpacaBroker(
+            config['alpaca']['api_key'],
+            config['alpaca']['api_secret'],
+            config['alpaca']['base_url']
+        )
+    elif broker_name == 'interactive_brokers':
+        ib_config = config.get('interactive_brokers', {})
+        return IBBroker(
+            host=ib_config.get('host', '127.0.0.1'),
+            port=ib_config.get('port', 7497),
+            client_id=ib_config.get('client_id', 1)
+        )
+    else:
+        raise ValueError(f"Unknown broker: {broker_name}")
+
+
 def main():
     """Main trading loop."""
-    global logger, executor
+    global logger, executor, tracker
 
     # Display warnings
     print("\n" + "=" * 70)
@@ -78,8 +109,9 @@ def main():
         print(f"\n❌ Configuration error: {e}\n")
         return
 
-    # Validate API keys
-    if not validate_alpaca_keys(config):
+    # Validate API keys (only required for Alpaca)
+    broker_name = config.get('broker', {}).get('name', 'alpaca')
+    if broker_name == 'alpaca' and not validate_alpaca_keys(config):
         print("\n❌ Error: Alpaca API keys not configured!")
         print("Please edit config.yaml and add your Alpaca API credentials.")
         print("Get free paper trading keys at: https://alpaca.markets/\n")
@@ -106,12 +138,9 @@ def main():
     # Initialize components
     try:
         # Broker
-        logger.info("Connecting to Alpaca...")
-        broker = AlpacaBroker(
-            config['alpaca']['api_key'],
-            config['alpaca']['api_secret'],
-            config['alpaca']['base_url']
-        )
+        broker_name = config.get('broker', {}).get('name', 'alpaca')
+        logger.info(f"Connecting to {broker_name}...")
+        broker = get_broker(config)
 
         # Strategy
         logger.info("Initializing strategy...")
@@ -120,6 +149,14 @@ def main():
         # Risk Manager
         logger.info("Setting up risk management...")
         risk_manager = RiskManager(config['risk'])
+
+        # Performance Tracker
+        logger.info("Setting up performance analytics...")
+        tracker = PerformanceTracker(
+            log_dir=config.get('analytics', {}).get('log_dir', 'trade_logs')
+        )
+        account = broker.get_account()
+        tracker.set_initial_equity(account['equity'])
 
         # Trade Executor
         logger.info("Starting trade executor...")
@@ -176,6 +213,10 @@ def main():
                 executor.close_all_positions(reason="Shutdown")
             except Exception as e:
                 logger.error(f"Error during shutdown: {e}")
+
+        if tracker:
+            tracker.print_summary()
+            tracker.save_report()
 
         logger.info("Bot stopped.")
 

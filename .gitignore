@@ -37,6 +37,7 @@ logs/
 data/
 backtest_results/
 trade_history/
+trade_logs/
 
 # IDE
 .vscode/
