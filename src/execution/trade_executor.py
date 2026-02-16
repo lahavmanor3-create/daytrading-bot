@@ -4,7 +4,7 @@ import time
 import logging
 from datetime import datetime
 from typing import Dict, Optional
-from ..broker.alpaca_broker import AlpacaBroker
+from ..broker.base_broker import BaseBroker
 from ..strategies.base_strategy import BaseStrategy
 from ..risk.risk_manager import RiskManager
 
@@ -17,7 +17,7 @@ class TradeExecutor:
 
     def __init__(
         self,
-        broker: AlpacaBroker,
+        broker: BaseBroker,
         strategy: BaseStrategy,
         risk_manager: RiskManager,
         symbols: list

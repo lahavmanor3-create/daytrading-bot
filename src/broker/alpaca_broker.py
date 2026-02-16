@@ -5,12 +5,13 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 import alpaca_trade_api as tradeapi
 import pandas as pd
+from .base_broker import BaseBroker
 
 
 logger = logging.getLogger(__name__)
 
 
-class AlpacaBroker:
+class AlpacaBroker(BaseBroker):
     """Interface to Alpaca trading API."""
 
     def __init__(self, api_key: str, api_secret: str, base_url: str):
